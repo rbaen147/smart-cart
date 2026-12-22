@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Cart — AI-Powered Meal Planning & Budget Assistant</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              900: '#064e3b',
+            },
+            cream: '#faf8f4',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #faf8f4;
+      font-family: 'Inter', sans-serif;
+    }
+    .tab-active {
+      background-color: #059669;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(5, 150, 105, 0.25);
+    }
+    .chip-active {
+      background-color: #059669;
+      color: #ffffff;
+      border-color: #059669;
+      box-shadow: 0 2px 8px rgba(5, 150, 105, 0.2);
+    }
+    .chip-inactive {
+      background-color: #ffffff;
+      color: #374151;
+      border-color: #e5e7eb;
+    }
+    .chip-inactive:hover {
+      border-color: #10b981;
+      background-color: #ecfdf5;
+    }
+    .animate-fade {
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-medium animate-fade">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">Copied!</span>
+  </div>
+
+  <!-- Header & Live Status Bar -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+        <!-- Logo -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('wizard')">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-md shadow-emerald-500/20 text-white">
+              <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h1 class="text-lg font-extrabold tracking-tight text-slate-900 leading-none">Smart Cart</h1>
+              <p class="text-[11px] font-medium text-emerald-700 mt-0.5">Kitchen-Aware Meal Planner</p>
+            </div>
+          </div>
+
+          <!-- Currency Toggle (Mobile) -->
+          <div class="flex md:hidden items-center bg-slate-100 rounded-lg p-0.5 text-xs font-semibold">
+            <button onclick="setCurrency('MYR')" id="curr-myr-mob" class="px-2.5 py-1 rounded-md bg-white shadow-sm text-emerald-700">MYR</button>
+            <button onclick="setCurrency('USD')" id="curr-usd-mob" class="px-2.5 py-1 rounded-md text-slate-500">USD</button>
+          </div>
+        </div>
+
+        <!-- Live Status Pill Bar -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-xs sm:text-sm">
+          <div class="flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-full font-semibold">
+            <i data-lucide="store" class="w-3.5 h-3.5"></i>
+            <span id="header-store">Lotus's</span>
+          </div>
+          <div class="flex items-center gap-2 bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-full">
+            <span class="text-slate-500 font-medium">Budget:</span>
+            <span id="header-budget-text" class="font-bold text-slate-900">RM 0 / RM 200</span>
+            <div class="w-16 h-2 bg-slate-200 rounded-full overflow-hidden hidden sm:block">
+              <div id="header-budget-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+          <!-- Currency Toggle (Desktop) -->
+          <div class="hidden md:flex items-center bg-slate-100 rounded-lg p-0.5 text-xs font-semibold border border-slate-200">
+            <button onclick="setCurrency('MYR')" id="curr-myr-desk" class="px-2.5 py-1 rounded-md bg-white shadow-sm text-emerald-700 transition">RM (MYR)</button>
+            <button onclick="setCurrency('USD')" id="curr-usd-desk" class="px-2.5 py-1 rounded-md text-slate-500 transition">$ (USD)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Switcher -->
+      <div class="flex items-center gap-2 pb-3 overflow-x-auto no-scrollbar">
+        <button onclick="switchTab('wizard')" id="tab-wizard" class="tab-active flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          1. Preferences Wizard
+        </button>
+        <button onclick="switchTab('plan')" id="tab-plan" class="bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition">
+          <i data-lucide="calendar-days" class="w-4 h-4"></i>
+          2. Meal Plan
+          <span id="badge-meals" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-emerald-100 text-emerald-800 font-bold">0</span>
+        </button>
+        <button onclick="switchTab('grocery')" id="tab-grocery" class="bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition">
+          <i data-lucide="list-checks" class="w-4 h-4"></i>
+          3. Smart Grocery List
+          <span id="badge-items" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-emerald-100 text-emerald-800 font-bold">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ==================== VIEW 1: PREFERENCES WIZARD ==================== -->
+    <section id="view-wizard" class="animate-fade space-y-6">
+      <!-- Intro Banner -->
+      <div class="bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-600 rounded-2xl p-6 text-white shadow-lg flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="max-w-2xl">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-xs font-semibold backdrop-blur-sm mb-2">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Hackathon Prototype • Zero-Waste Planning
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Plan meals that fit your kitchen & budget.</h2>
+          <p class="text-emerald-50/90 text-sm sm:text-base mt-1">Select your supermarket, available appliances, dietary vibe, and pantry items. Smart Cart filters recipes and tracks every cent in real time.</p>
+        </div>
+        <button onclick="generatePlan()" class="shrink-0 bg-white text-emerald-700 hover:bg-emerald-50 px-6 py-3.5 rounded-xl font-bold text-sm sm:text-base shadow-lg transition transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+          <i data-lucide="wand-2" class="w-5 h-5"></i>
+          Generate Smart Plan
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Card 1: Supermarket Selector -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm lg:col-span-2">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center"><i data-lucide="store" class="w-4 h-4"></i></div>
+              <div>
+                <h3 class="font-bold text-slate-900">Where are you shopping?</h3>
+                <p class="text-xs text-slate-500">Switching supermarkets dynamically adjusts estimated ingredient prices.</p>
+              </div>
+            </div>
+          </div>
+          <div id="store-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Card 2: Household & Budget -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></div>
+            <div>
+              <h3 class="font-bold text-slate-900">Who is eating & Weekly Budget</h3>
+              <p class="text-xs text-slate-500">Portions and grocery quantities auto-scale.</p>
+            </div>
+          </div>
+
+          <!-- Steppers -->
+          <div class="grid grid-cols-2 gap-3">
+            <div class="border border-slate-200 rounded-xl p-3 flex items-center justify-between">
+              <div>
+                <p class="text-xs text-slate-500 font-medium">Adults</p>
+                <p class="text-lg font-extrabold text-slate-900" id="count-adults">2</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="updateCount('adults', -1)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 flex items-center justify-center">-</button>
+                <button onclick="updateCount('adults', 1)" class="w-8 h-8 rounded-lg bg-emerald-100 hover:bg-emerald-200 font-bold text-emerald-700 flex items-center justify-center">+</button>
+              </div>
+            </div>
+            <div class="border border-slate-200 rounded-xl p-3 flex items-center justify-between">
+              <div>
+                <p class="text-xs text-slate-500 font-medium">Kids</p>
+                <p class="text-lg font-extrabold text-slate-900" id="count-kids">0</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="updateCount('kids', -1)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 flex items-center justify-center">-</button>
+                <button onclick="updateCount('kids', 1)" class="w-8 h-8 rounded-lg bg-emerald-100 hover:bg-emerald-200 font-bold text-emerald-700 flex items-center justify-center">+</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Kid-friendly toggle -->
+          <label class="flex items-center justify-between bg-amber-50/70 border border-amber-200/70 rounded-xl px-4 py-2.5 cursor-pointer">
+            <span class="text-sm font-medium text-amber-900 flex items-center gap-2">
+              <i data-lucide="smile" class="w-4 h-4 text-amber-600"></i>
+              Prioritize kid-friendly meals
+            </span>
+            <input type="checkbox" id="toggle-kid-friendly" onchange="state.kidFriendly = this.checked" class="w-4 h-4 accent-emerald-600 rounded">
+          </label>
+
+          <!-- Budget Slider -->
+          <div class="pt-2 border-t border-slate-100">
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-sm font-semibold text-slate-800">Weekly Grocery Budget</label>
+              <div class="flex items-center gap-1 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
+                <span id="budget-symbol" class="text-xs font-bold text-slate-500">RM</span>
+                <input type="number" id="budget-input" value="200" min="20" max="2000" oninput="setBudget(this.value)" class="w-16 bg-transparent text-right font-bold text-slate-900 text-sm focus:outline-none">
+              </div>
+            </div>
+            <input type="range" id="budget-slider" min="50" max="600" step="10" value="200" oninput="setBudget(this.value)" class="w-full accent-emerald-600">
+            <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+              <span id="budget-min-label">RM 50</span>
+              <span id="budget-mid-label">RM 325</span>
+              <span id="budget-max-label">RM 600</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3: Meals & Days -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center"><i data-lucide="calendar" class="w-4 h-4"></i></div>
+            <div>
+              <h3 class="font-bold text-slate-900">Which meals & days?</h3>
+              <p class="text-xs text-slate-500">Only generate plans for the days you actually cook.</p>
+            </div>
+          </div>
+
+          <div>
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Meals to Prep</p>
+            <div id="meals-chips" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div>
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Cooking Days</p>
+            <div id="days-chips" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- Calorie Target -->
+          <div class="pt-3 border-t border-slate-100">
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-sm font-semibold text-slate-800 flex items-center gap-2">
+                <i data-lucide="flame" class="w-4 h-4 text-orange-500"></i>
+                Daily Calorie Target (per adult)
+              </label>
+              <label class="inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="toggle-calories" onchange="toggleCalories(this.checked)" class="sr-only peer">
+                <div class="w-10 h-5 bg-slate-200 rounded-full peer peer-checked:bg-emerald-600 relative transition">
+                  <div class="w-4 h-4 bg-white rounded-full absolute top-0.5 left-0.5 transition peer-checked:translate-x-5"></div>
+                </div>
+              </label>
+            </div>
+            <div id="calorie-slider-wrap" class="hidden mt-2 bg-orange-50/70 border border-orange-200/70 rounded-xl p-3">
+              <div class="flex justify-between text-xs font-bold text-orange-900 mb-1">
+                <span>Target</span>
+                <span id="calorie-val">2,000 kcal / day</span>
+              </div>
+              <input type="range" min="1200" max="3500" step="50" value="2000" oninput="setCalorieTarget(this.value)" class="w-full accent-orange-500">
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 4: Kitchen Appliances -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm lg:col-span-2">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center"><i data-lucide="chef-hat" class="w-4 h-4"></i></div>
+              <div>
+                <h3 class="font-bold text-slate-900">What's in your kitchen?</h3>
+                <p class="text-xs text-slate-500">Meals requiring appliances you uncheck will be automatically filtered out.</p>
+              </div>
+            </div>
+            <button onclick="selectAllAppliances()" class="text-xs font-semibold text-emerald-700 hover:underline">Select All</button>
+          </div>
+          <div id="appliances-chips" class="flex flex-wrap gap-2.5"></div>
+        </div>
+
+        <!-- Card 5: Dietary Style & Vibes -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-teal-100 text-teal-700 flex items-center justify-center"><i data-lucide="leaf" class="w-4 h-4"></i></div>
+            <div>
+              <h3 class="font-bold text-slate-900">Dietary Style & Meal Vibes</h3>
+              <p class="text-xs text-slate-500">Tell Smart Cart how you eat and what mood you're in.</p>
+            </div>
+          </div>
+
+          <div>
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Dietary Style</p>
+            <div id="diet-chips" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div>
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Meal Vibes</p>
+            <div id="vibe-chips" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Card 6: Allergies & Dislikes -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center"><i data-lucide="shield-alert" class="w-4 h-4"></i></div>
+            <div>
+              <h3 class="font-bold text-slate-900">Allergies & Dislikes</h3>
+              <p class="text-xs text-slate-500">Strictly exclude ingredients you can't or won't eat.</p>
+            </div>
+          </div>
+
+          <div>
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Allergies</p>
+            <div id="allergy-chips" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div>
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Dislikes / Excluded Ingredients</p>
+            <div class="flex gap-2 mb-2">
+              <input type="text" id="dislike-input" placeholder="e.g. cilantro, mushrooms, olives..." onkeydown="if(event.key==='Enter') addTag('dislikes', this)" class="flex-1 px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <button onclick="addTag('dislikes', document.getElementById('dislike-input'))" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold rounded-xl">Add</button>
+            </div>
+            <div id="dislikes-tags" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Card 7: Pantry (Already at Home) -->
+        <div class="bg-white rounded-2xl border border-emerald-200 p-5 shadow-sm lg:col-span-2 bg-gradient-to-br from-white to-emerald-50/40">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center"><i data-lucide="package-check" class="w-4 h-4"></i></div>
+              <div>
+                <h3 class="font-bold text-slate-900">Already in your Pantry / Fridge</h3>
+                <p class="text-xs text-slate-500">We automatically subtract these items from your grocery list cost!</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-2 mb-3 max-w-xl">
+            <input type="text" id="pantry-input" placeholder="Add an item you already own (e.g. Soy Sauce, Garlic)..." onkeydown="if(event.key==='Enter') addTag('pantry', this)" class="flex-1 px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <button onclick="addTag('pantry', document.getElementById('pantry-input'))" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl">Add</button>
+          </div>
+
+          <p class="text-xs font-semibold text-slate-500 mb-2">Quick-add staples:</p>
+          <div id="pantry-quick" class="flex flex-wrap gap-2 mb-3"></div>
+
+          <div id="pantry-tags" class="flex flex-wrap gap-1.5 pt-2 border-t border-emerald-100"></div>
+        </div>
+      </div>
+
+      <!-- Bottom CTA -->
+      <div class="flex justify-center pt-2 pb-8">
+        <button onclick="generatePlan()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-4 rounded-2xl font-extrabold text-base shadow-xl shadow-emerald-600/25 transition transform hover:-translate-y-0.5 flex items-center gap-2.5">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+          Generate My Smart Meal Plan
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== LOADING OVERLAY ==================== -->
+    <section id="view-loading" class="hidden py-24 flex flex-col items-center justify-center text-center animate-fade">
+      <div class="w-16 h-16 rounded-2xl bg-emerald-100 flex items-center justify-center mb-4 relative">
+        <i data-lucide="loader-2" class="w-8 h-8 text-emerald-600 animate-spin"></i>
+      </div>
+      <h2 class="text-xl font-extrabold text-slate-900">Optimizing your Smart Cart...</h2>
+      <p id="loading-sub" class="text-sm text-slate-500 mt-1">Matching recipes to your kitchen appliances, budget, and pantry.</p>
+    </section>
+
+    <!-- ==================== VIEW 2: MEAL PLAN ==================== -->
+    <section id="view-plan" class="hidden animate-fade space-y-6">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Estimated Cost</p>
+          <p id="kpi-cost" class="text-2xl font-extrabold text-slate-900 mt-1">RM 0.00</p>
+          <div class="mt-2 h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+            <div id="kpi-budget-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <p id="kpi-budget-sub" class="text-[11px] font-medium text-emerald-700 mt-1">Under budget</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pantry Savings</p>
+          <p id="kpi-savings" class="text-2xl font-extrabold text-emerald-600 mt-1">RM 0.00</p>
+          <p class="text-[11px] text-slate-500 mt-2">Saved using items already at home</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Meals Planned</p>
+          <p id="kpi-meals" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+          <p id="kpi-servings" class="text-[11px] text-slate-500 mt-2">Scaled for 2 adults</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Avg Prep Time</p>
+          <p id="kpi-time" class="text-2xl font-extrabold text-slate-900 mt-1">0 min</p>
+          <p id="kpi-calories" class="text-[11px] text-slate-500 mt-2">Kitchen-matched recipes</p>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900">Your Weekly Meal Plan</h2>
+          <p class="text-xs text-slate-500">Click any meal card for full recipe details, or hit <strong>Swap</strong> to cycle alternatives instantly.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="switchTab('wizard')" class="px-3.5 py-2 text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-50 rounded-xl flex items-center gap-1.5">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Edit Preferences
+          </button>
+          <button onclick="switchTab('grocery')" class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="shopping-basket" class="w-3.5 h-3.5"></i> View Grocery List
+          </button>
+        </div>
+      </div>
+
+      <!-- Plan Grid Container -->
+      <div id="plan-container" class="space-y-6">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: SMART GROCERY LIST ==================== -->
+    <section id="view-grocery" class="hidden animate-fade space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900 flex items-center gap-2">
+            Smart Grocery List
+            <span id="grocery-store-pill" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">Lotus's</span>
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">Grouped by supermarket aisle and scaled for your household. Check items off as you shop!</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="bg-slate-100 border border-slate-200 px-3.5 py-2 rounded-xl text-right mr-2">
+            <p class="text-[10px] font-semibold text-slate-500 uppercase">Remaining to Spend</p>
+            <p id="grocery-remaining" class="text-base font-extrabold text-emerald-700">RM 0.00</p>
+          </div>
+          <button onclick="copyGroceryList()" class="px-3.5 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="copy" class="w-4 h-4"></i> Copy List
+          </button>
+          <button onclick="exportPlanJSON()" class="px-3.5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="download" class="w-4 h-4"></i> Export JSON
+          </button>
+        </div>
+      </div>
+
+      <div id="grocery-container" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Already in Pantry Section -->
+      <div id="grocery-pantry-section" class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 hidden">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-emerald-900 flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+            Already at Home (Saved!)
+          </h3>
+          <span id="grocery-pantry-savings" class="text-xs font-bold text-emerald-700 bg-white px-2.5 py-1 rounded-full border border-emerald-200">Saved RM 0.00</span>
+        </div>
+        <div id="grocery-pantry-list" class="flex flex-wrap gap-2"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Recipe Detail Modal -->
+  <div id="recipe-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeModal()">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto shadow-2xl animate-fade">
+      <div class="p-5 border-b border-slate-100 flex items-start justify-between gap-3 sticky top-0 bg-white/95 backdrop-blur">
+        <div class="flex items-center gap-3">
+          <span id="modal-emoji" class="text-3xl bg-emerald-50 w-12 h-12 rounded-xl flex items-center justify-center">🍳</span>
+          <div>
+            <h3 id="modal-title" class="text-lg font-extrabold text-slate-900 leading-tight">Recipe Name</h3>
+            <p id="modal-meta" class="text-xs text-slate-500 mt-0.5">15 min • 420 kcal • Stove</p>
+          </div>
+        </div>
+        <button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-5">
+        <div id="modal-tags" class="flex flex-wrap gap-1.5"></div>
+        <div>
+          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Ingredients (scaled for household)</h4>
+          <ul id="modal-ingredients" class="space-y-1.5 text-sm"></ul>
+        </div>
+        <div>
+          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Quick Steps</h4>
+          <ol id="modal-steps" class="space-y-2 text-sm text-slate-700 list-decimal list-inside"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200/70 py-5 text-center text-xs text-slate-400 bg-white/50">
+    Smart Cart • Built for Hackathon Demo • All prices & store multipliers are simulated estimates.
+  </footer>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    // --- Supermarkets with price multipliers ---
+    const SUPERMARKETS = [
+      { id: 'lotuss', name: "Lotus's", multiplier: 0.90, badge: 'Budget Saver', color: 'border-teal-500 bg-teal-50 text-teal-900' },
+      { id: 'jaya', name: 'Jaya Grocer', multiplier: 1.25, badge: 'Premium Fresh', color: 'border-emerald-500 bg-emerald-50 text-emerald-900' },
+      { id: 'village', name: 'Village Grocer', multiplier: 1.30, badge: 'Artisan', color: 'border-amber-500 bg-amber-50 text-amber-900' },
+      { id: 'aldi', name: 'Aldi', multiplier: 0.85, badge: 'Lowest Cost', color: 'border-blue-500 bg-blue-50 text-blue-900' },
+      { id: 'walmart', name: 'Walmart', multiplier: 0.95, badge: 'Everyday Low', color: 'border-sky-500 bg-sky-50 text-sky-900' },
+      { id: 'tesco', name: 'Tesco', multiplier: 1.00, badge: 'Balanced', color: 'border-indigo-500 bg-indigo-50 text-indigo-900' }
+    ];
+
+    const MEAL_TYPES = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
+    const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const APPLIANCES = ['Stove', 'Oven', 'Microwave', 'Air Fryer', 'Toaster', 'Blender', 'Rice Cooker', 'Slow Cooker'];
+    const DIETS = ['Balanced', 'Vegan', 'Vegetarian', 'High Protein', 'Keto/Low Carb', 'Halal', 'Gluten-Free'];
+    const VIBES = ['Quick & Easy', 'Comfort Meal', 'Batch Cooking', 'Fiber Forward', 'Budget Saver', 'One-Pot'];
+    const ALLERGIES = ['Peanuts', 'Tree Nuts', 'Dairy', 'Eggs', 'Shellfish', 'Soy', 'Gluten', 'Sesame'];
+    const PANTRY_STAPLES = ['Rice', 'Eggs', 'Garlic', 'Soy Sauce', 'Oats', 'Pasta', 'Olive Oil', 'Onion', 'Salt & Pepper'];
+
+    // --- Curated Recipe Database (Base prices in MYR per adult serving) ---
+    const RECIPES = [
+      // BREAKFAST
+      {
+        id: 'b1', name: 'Overnight Peanut Banana Oats', type: 'Breakfast', emoji: '🥣',
+        time: 10, cal: 380, appliance: 'Microwave', costBase: 4.5,
+        diets: ['Vegetarian', 'Halal', 'Balanced'], vibes: ['Quick & Easy', 'Fiber Forward', 'Budget Saver'],
+        allergies: ['Peanuts', 'Dairy'], kidFriendly: true,
+        ingredients: [
+          { name: 'Oats', qty: '50g', aisle: 'Pantry & Grains', cost: 1.2 },
+          { name: 'Banana', qty: '1', aisle: 'Produce', cost: 1.0 },
+          { name: 'Milk', qty: '150ml', aisle: 'Protein & Dairy', cost: 1.3 },
+          { name: 'Peanut Butter', qty: '1 tbsp', aisle: 'Pantry & Grains', cost: 1.0 }
+        ],
+        steps: ['Combine oats and milk in a bowl.', 'Microwave for 90 seconds if you prefer it warm.', 'Top with sliced banana and peanut butter.']
+      },
+      {
+        id: 'b2', name: 'Avocado & Egg Toast', type: 'Breakfast', emoji: '🥑',
+        time: 12, cal: 410, appliance: 'Toaster', costBase: 7.5,
+        diets: ['Vegetarian', 'Halal', 'Balanced'], vibes: ['Quick & Easy', 'Fiber Forward'],
+        allergies: ['Eggs', 'Gluten'], kidFriendly: true,
+        ingredients: [
+          { name: 'Wholemeal Bread', qty: '2 slices', aisle: 'Pantry & Grains', cost: 1.5 },
+          { name: 'Avocado', qty: '0.5', aisle: 'Produce', cost: 4.0 },
+          { name: 'Eggs', qty: '2', aisle: 'Protein & Dairy', cost: 1.5 },
+          { name: 'Salt & Pepper', qty: 'pinch', aisle: 'Spices & Sauces', cost: 0.5 }
+        ],
+        steps: ['Toast the bread until golden.', 'Mash avocado with salt & pepper and spread on toast.', 'Top with fried or boiled eggs.']
+      },
+      {
+        id: 'b3', name: 'Berry Protein Smoothie', type: 'Breakfast', emoji: '🫐',
+        time: 5, cal: 320, appliance: 'Blender', costBase: 6.5,
+        diets: ['Vegetarian', 'High Protein', 'Gluten-Free', 'Halal'], vibes: ['Quick & Easy', 'Fiber Forward'],
+        allergies: ['Dairy'], kidFriendly: true,
+        ingredients: [
+          { name: 'Frozen Berries', qty: '1 cup', aisle: 'Frozen', cost: 3.5 },
+          { name: 'Greek Yogurt', qty: '100g', aisle: 'Protein & Dairy', cost: 2.0 },
+          { name: 'Banana', qty: '1', aisle: 'Produce', cost: 1.0 }
+        ],
+        steps: ['Add all ingredients to your blender.', 'Blend on high for 45 seconds until silky smooth.', 'Serve immediately.']
+      },
+      {
+        id: 'b4', name: 'Classic Veg Fried Rice', type: 'Breakfast', emoji: '🍳',
+        time: 15, cal: 440, appliance: 'Stove', costBase: 5.5,
+        diets: ['Vegetarian', 'Halal', 'Balanced', 'Gluten-Free'], vibes: ['Quick & Easy', 'Budget Saver', 'One-Pot'],
+        allergies: ['Eggs', 'Soy'], kidFriendly: true,
+        ingredients: [
+          { name: 'Rice', qty: '1 cup', aisle: 'Pantry & Grains', cost: 1.2 },
+          { name: 'Eggs', qty: '2', aisle: 'Protein & Dairy', cost: 1.5 },
+          { name: 'Mixed Veggies', qty: '100g', aisle: 'Frozen', cost: 1.5 },
+          { name: 'Soy Sauce', qty: '1 tbsp', aisle: 'Spices & Sauces', cost: 0.8 },
+          { name: 'Garlic', qty: '2 cloves', aisle: 'Produce', cost: 0.5 }
+        ],
+        steps: ['Sauté minced garlic in a pan over medium heat.', 'Add veggies and day-old rice, stir-frying for 4 min.', 'Push aside, scramble eggs, mix with soy sauce.']
+      },
+      {
+        id: 'b5', name: 'Vegan Chia Pudding', type: 'Breakfast', emoji: '🥥',
+        time: 5, cal: 290, appliance: 'Microwave', costBase: 5.0,
+        diets: ['Vegan', 'Vegetarian', 'Gluten-Free', 'Halal', 'Keto/Low Carb'], vibes: ['Quick & Easy', 'Fiber Forward', 'Batch Cooking'],
+        allergies: [], kidFriendly: false,
+        ingredients: [
+          { name: 'Chia Seeds', qty: '2 tbsp', aisle: 'Pantry & Grains', cost: 2.0 },
+          { name: 'Oat Milk', qty: '200ml', aisle: 'Protein & Dairy', cost: 2.0 },
+          { name: 'Banana', qty: '0.5', aisle: 'Produce', cost: 1.0 }
+        ],
+        steps: ['Whisk chia seeds and oat milk together.', 'Let sit 15 min (or overnight) until thickened.', 'Top with sliced banana.']
+      },
+
+      // LUNCH
+      {
+        id: 'l1', name: 'Air Fryer Crispy Chicken Bowl', type: 'Lunch', emoji: '🍗',
+        time: 18, cal: 520, appliance: 'Air Fryer', costBase: 9.5,
+        diets: ['High Protein', 'Halal', 'Balanced', 'Gluten-Free'], vibes: ['Quick & Easy', 'Comfort Meal'],
+        allergies: [], kidFriendly: true,
+        ingredients: [
+          { name: 'Chicken Breast', qty: '180g', aisle: 'Protein & Dairy', cost: 5.5 },
+          { name: 'Rice', qty: '1 cup', aisle: 'Pantry & Grains', cost: 1.2 },
+          { name: 'Cucumber', qty: '0.5', aisle: 'Produce', cost: 1.3 },
+          { name: 'Olive Oil', qty: '1 tbsp', aisle: 'Spices & Sauces', cost: 1.5 }
+        ],
+        steps: ['Toss diced chicken with olive oil and spices.', 'Air fry at 190°C for 12–14 minutes.', 'Serve over rice with crisp cucumber.']
+      },
+      {
+        id: 'l2', name: 'One-Pot Garlic Tomato Pasta', type: 'Lunch', emoji: '🍝',
+        time: 20, cal: 490, appliance: 'Stove', costBase: 6.8,
+        diets: ['Vegan', 'Vegetarian', 'Halal', 'Balanced'], vibes: ['Comfort Meal', 'One-Pot', 'Budget Saver'],
+        allergies: ['Gluten'], kidFriendly: true,
+        ingredients: [
+          { name: 'Pasta', qty: '100g', aisle: 'Pantry & Grains', cost: 1.8 },
+          { name: 'Cherry Tomatoes', qty: '120g', aisle: 'Produce', cost: 3.0 },
+          { name: 'Garlic', qty: '3 cloves', aisle: 'Produce', cost: 0.5 },
+          { name: 'Olive Oil', qty: '1 tbsp', aisle: 'Spices & Sauces', cost: 1.5 }
+        ],
+        steps: ['Simmer pasta, halved tomatoes, garlic, and olive oil in one pot.', 'Cook until pasta is al dente and sauce thickens.', 'Season with salt & pepper and serve.']
+      },
+      {
+        id: 'l3', name: 'Rice Cooker Chicken & Ginger Rice', type: 'Lunch', emoji: '🍚',
+        time: 25, cal: 540, appliance: 'Rice Cooker', costBase: 8.2,
+        diets: ['High Protein', 'Halal', 'Balanced', 'Gluten-Free'], vibes: ['One-Pot', 'Comfort Meal', 'Batch Cooking'],
+        allergies: ['Soy'], kidFriendly: true,
+        ingredients: [
+          { name: 'Chicken Thigh', qty: '180g', aisle: 'Protein & Dairy', cost: 5.0 },
+          { name: 'Rice', qty: '1 cup', aisle: 'Pantry & Grains', cost: 1.2 },
+          { name: 'Ginger', qty: '15g', aisle: 'Produce', cost: 0.8 },
+          { name: 'Soy Sauce', qty: '1 tbsp', aisle: 'Spices & Sauces', cost: 1.2 }
+        ],
+        steps: ['Add washed rice, water, sliced ginger, and soy sauce to rice cooker.', 'Place seasoned chicken thigh on top.', 'Press cook; fluff and slice once done.']
+      },
+      {
+        id: 'l4', name: 'Tofu & Broccoli Stir-Fry', type: 'Lunch', emoji: '🥦',
+        time: 15, cal: 390, appliance: 'Stove', costBase: 6.5,
+        diets: ['Vegan', 'Vegetarian', 'High Protein', 'Halal', 'Keto/Low Carb'], vibes: ['Quick & Easy', 'Fiber Forward', 'Budget Saver'],
+        allergies: ['Soy'], kidFriendly: false,
+        ingredients: [
+          { name: 'Firm Tofu', qty: '150g', aisle: 'Protein & Dairy', cost: 2.5 },
+          { name: 'Broccoli', qty: '150g', aisle: 'Produce', cost: 2.5 },
+          { name: 'Garlic', qty: '2 cloves', aisle: 'Produce', cost: 0.5 },
+          { name: 'Soy Sauce', qty: '1 tbsp', aisle: 'Spices & Sauces', cost: 1.0 }
+        ],
+        steps: ['Pan-sear cubed tofu until golden.', 'Add broccoli florets and garlic with a splash of water.', 'Toss with soy sauce for 2 minutes.']
+      },
+      {
+        id: 'l5', name: 'Oven-Baked Salmon & Greens', type: 'Lunch', emoji: '🐟',
+        time: 22, cal: 510, appliance: 'Oven', costBase: 14.0,
+        diets: ['High Protein', 'Keto/Low Carb', 'Gluten-Free', 'Halal'], vibes: ['Comfort Meal', 'Fiber Forward'],
+        allergies: [], kidFriendly: true,
+        ingredients: [
+          { name: 'Salmon Fillet', qty: '150g', aisle: 'Protein & Dairy', cost: 10.0 },
+          { name: 'Asparagus', qty: '100g', aisle: 'Produce', cost: 2.5 },
+          { name: 'Olive Oil', qty: '1 tbsp', aisle: 'Spices & Sauces', cost: 1.5 }
+        ],
+        steps: ['Preheat oven to 200°C.', 'Drizzle salmon and asparagus with olive oil.', 'Bake for 15 minutes until flaky.']
+      },
+
+      // DINNER
+      {
+        id: 'd1', name: 'Air Fryer Honey Soy Chicken', type: 'Dinner', emoji: '🍱',
+        time: 20, cal: 560, appliance: 'Air Fryer', costBase: 9.8,
+        diets: ['High Protein', 'Halal', 'Balanced'], vibes: ['Quick & Easy', 'Comfort Meal', 'Batch Cooking'],
+        allergies: ['Soy'], kidFriendly: true,
+        ingredients: [
+          { name: 'Chicken Breast', qty: '200g', aisle: 'Protein & Dairy', cost: 6.0 },
+          { name: 'Honey', qty: '1 tbsp', aisle: 'Spices & Sauces', cost: 1.3 },
+          { name: 'Soy Sauce', qty: '1 tbsp', aisle: 'Spices & Sauces', cost: 1.0 },
+          { name: 'Rice', qty: '1 cup', aisle: 'Pantry & Grains', cost: 1.5 }
+        ],
+        steps: ['Coat chicken in honey and soy sauce.', 'Air fry at 185°C for 14 minutes, turning halfway.', 'Serve hot over steamed rice.']
+      },
+      {
+        id: 'd2', name: 'Slow Cooker Hearty Beef Stew', type: 'Dinner', emoji: '🍲',
+        time: 30, cal: 590, appliance: 'Slow Cooker', costBase: 12.5,
+        diets: ['High Protein', 'Halal', 'Balanced', 'Gluten-Free'], vibes: ['Comfort Meal', 'Batch Cooking', 'One-Pot'],
+        allergies: [], kidFriendly: true,
+        ingredients: [
+          { name: 'Beef Chuck', qty: '200g', aisle: 'Protein & Dairy', cost: 8.5 },
+          { name: 'Potatoes', qty: '150g', aisle: 'Produce', cost: 1.5 },
+          { name: 'Carrots', qty: '100g', aisle: 'Produce', cost: 1.5 },
+          { name: 'Onion', qty: '1', aisle: 'Produce', cost: 1.0 }
+        ],
+        steps: ['Chop beef, potatoes, carrots, and onion.', 'Add everything to the slow cooker with broth.', 'Cook on Low for 6–8 hours until fork-tender.']
+      },
+      {
+        id: 'd3', name: 'Garlic Butter Prawn Pasta', type: 'Dinner', emoji: '🍤',
+        time: 18, cal: 540, appliance: 'Stove', costBase: 13.5,
+        diets: ['High Protein', 'Halal', 'Balanced'], vibes: ['Quick & Easy', 'Comfort Meal'],
+        allergies: ['Shellfish', 'Dairy', 'Gluten'], kidFriendly: true,
+        ingredients: [
+          { name: 'Prawns', qty: '150g', aisle: 'Protein & Dairy', cost: 8.5 },
+          { name: 'Pasta', qty: '100g', aisle: 'Pantry & Grains', cost: 1.8 },
+          { name: 'Butter', qty: '1 tbsp', aisle: 'Protein & Dairy', cost: 1.7 },
+          { name: 'Garlic', qty: '3 cloves', aisle: 'Produce', cost: 1.5 }
+        ],
+        steps: ['Boil pasta until al dente.', 'Sauté garlic and prawns in butter for 3 minutes.', 'Toss pasta in pan with a splash of pasta water.']
+      },
+      {
+        id: 'd4', name: 'Sheet-Pan Roasted Veggie & Chickpeas', type: 'Dinner', emoji: '🥗',
+        time: 25, cal: 460, appliance: 'Oven', costBase: 6.2,
+        diets: ['Vegan', 'Vegetarian', 'Halal', 'Gluten-Free', 'Balanced'], vibes: ['Fiber Forward', 'Batch Cooking', 'Budget Saver', 'One-Pot'],
+        allergies: [], kidFriendly: false,
+        ingredients: [
+          { name: 'Chickpeas (can)', qty: '150g', aisle: 'Pantry & Grains', cost: 2.0 },
+          { name: 'Sweet Potato', qty: '150g', aisle: 'Produce', cost: 2.2 },
+          { name: 'Olive Oil', qty: '1 tbsp', aisle: 'Spices & Sauces', cost: 1.0 },
+          { name: 'Onion', qty: '1', aisle: 'Produce', cost: 1.0 }
+        ],
+        steps: ['Toss chickpeas and diced veggies with olive oil.', 'Roast at 200°C for 22 minutes.', 'Season generously and serve warm.']
+      },
+      {
+        id: 'd5', name: 'Microwave Teriyaki Salmon Bowl', type: 'Dinner', emoji: '🍚',
+        time: 10, cal: 490, appliance: 'Microwave', costBase: 11.5,
+        diets: ['High Protein', 'Halal', 'Balanced'], vibes: ['Quick & Easy', 'One-Pot'],
+        allergies: ['Soy'], kidFriendly: true,
+        ingredients: [
+          { name: 'Salmon Fillet', qty: '130g', aisle: 'Protein & Dairy', cost: 8.5 },
+          { name: 'Rice', qty: '1 cup', aisle: 'Pantry & Grains', cost: 1.5 },
+          { name: 'Soy Sauce', qty: '1 tbsp', aisle: 'Spices & Sauces', cost: 1.5 }
+        ],
+        steps: ['Brush salmon with soy sauce in a covered microwave-safe dish.', 'Microwave 3–4 minutes until cooked through.', 'Serve over warm rice.']
+      },
+
+      // SNACKS
+      {
+        id: 's1', name: 'Apple & Peanut Butter Slices', type: 'Snacks', emoji: '🍎',
+        time: 3, cal: 210, appliance: 'Toaster', costBase: 3.0,
+        diets: ['Vegan', 'Vegetarian', 'Halal', 'Gluten-Free', 'Balanced'], vibes: ['Quick & Easy', 'Fiber Forward', 'Budget Saver'],
+        allergies: ['Peanuts'], kidFriendly: true,
+        ingredients: [
+          { name: 'Apple', qty: '1', aisle: 'Produce', cost: 2.0 },
+          { name: 'Peanut Butter', qty: '1 tbsp', aisle: 'Pantry & Grains', cost: 1.0 }
+        ],
+        steps: ['Slice apple into wedges.', 'Serve with a spoonful of peanut butter for dipping.']
+      },
+      {
+        id: 's2', name: 'Greek Yogurt & Berry Cup', type: 'Snacks', emoji: '🍓',
+        time: 2, cal: 180, appliance: 'Microwave', costBase: 4.0,
+        diets: ['Vegetarian', 'High Protein', 'Gluten-Free', 'Halal'], vibes: ['Quick & Easy', 'Fiber Forward'],
+        allergies: ['Dairy'], kidFriendly: true,
+        ingredients: [
+          { name: 'Greek Yogurt', qty: '120g', aisle: 'Protein & Dairy', cost: 2.2 },
+          { name: 'Frozen Berries', qty: '0.5 cup', aisle: 'Frozen', cost: 1.8 }
+        ],
+        steps: ['Scoop yogurt into a bowl.', 'Top with berries (microwave berries 20 sec for a warm compote).']
+      },
+      {
+        id: 's3', name: 'Air Fryer Roasted Chickpeas', type: 'Snacks', emoji: '🫘',
+        time: 12, cal: 220, appliance: 'Air Fryer', costBase: 2.8,
+        diets: ['Vegan', 'Vegetarian', 'Halal', 'Gluten-Free'], vibes: ['Fiber Forward', 'Budget Saver', 'Quick & Easy'],
+        allergies: [], kidFriendly: true,
+        ingredients: [
+          { name: 'Chickpeas (can)', qty: '100g', aisle: 'Pantry & Grains', cost: 1.8 },
+          { name: 'Olive Oil', qty: '1 tsp', aisle: 'Spices & Sauces', cost: 1.0 }
+        ],
+        steps: ['Pat chickpeas dry and toss with olive oil.', 'Air fry at 190°C for 10–12 minutes until crunchy.']
+      }
+    ];
+
+    // --- App State ---
+    const state = {
+      currency: 'MYR', // MYR or USD (rate: 1 USD ≈ 4.3 MYR)
+      storeId: 'lotuss',
+      adults: 2,
+      kids: 0,
+      kidFriendly: false,
+      meals: ['Breakfast', 'Lunch', 'Dinner'],
+      days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+      appliances: ['Stove', 'Oven', 'Microwave', 'Air Fryer', 'Toaster', 'Blender', 'Rice Cooker'],
+      diets: ['Balanced'],
+      vibes: ['Quick & Easy', 'Budget Saver'],
+      calorieEnabled: false,
+      calorieTarget: 2000,
+      allergies: [],
+      dislikes: [],
+      pantry: ['Rice', 'Garlic', 'Soy Sauce'],
+      budget: 200, // in current currency
+      plan: [], // [{ day, type, recipeId }]
+      checkedItems: {} // { itemName: true }
+    };
+
+    // --- Currency Helper ---
+    function fmt(myrAmount) {
+      if (state.currency === 'USD') {
+        return '$' + (myrAmount / 4.3).toFixed(2);
+      }
+      return 'RM ' + myrAmount.toFixed(2);
+    }
+
+    function getBudgetInMYR() {
+      return state.currency === 'USD' ? state.budget * 4.3 : state.budget;
+    }
+
+    function setCurrency(curr) {
+      if (state.currency === curr) return;
+      if (curr === 'USD') {
+        state.budget = Math.round(state.budget / 4.3);
+      } else {
+        state.budget = Math.round(state.budget * 4.3);
+      }
+      state.currency = curr;
+
+      // Update toggle buttons
+      const activeCls = 'px-2.5 py-1 rounded-md bg-white shadow-sm text-emerald-700 transition';
+      const inactiveCls = 'px-2.5 py-1 rounded-md text-slate-500 transition';
+      document.getElementById('curr-myr-desk').className = curr === 'MYR' ? activeCls : inactiveCls;
+      document.getElementById('curr-usd-desk').className = curr === 'USD' ? activeCls : inactiveCls;
+      document.getElementById('curr-myr-mob').className = curr === 'MYR' ? activeCls : inactiveCls;
+      document.getElementById('curr-usd-mob').className = curr === 'USD' ? activeCls : inactiveCls;
+
+      // Update budget slider labels
+      const sym = curr === 'USD' ? '$' : 'RM';
+      document.getElementById('budget-symbol').textContent = sym;
+      const slider = document.getElementById('budget-slider');
+      slider.min = curr === 'USD' ? 20 : 50;
+      slider.max = curr === 'USD' ? 250 : 600;
+      slider.step = curr === 'USD' ? 5 : 10;
+      slider.value = Math.min(slider.max, Math.max(slider.min, state.budget));
+      document.getElementById('budget-input').value = state.budget;
+      document.getElementById('budget-min-label').textContent = sym + ' ' + slider.min;
+      document.getElementById('budget-mid-label').textContent = sym + ' ' + Math.round((+slider.min + +slider.max) / 2);
+      document.getElementById('budget-max-label').textContent = sym + ' ' + slider.max;
+
+      renderAll();
+    }
+
+    function getStore() {
+      return SUPERMARKETS.find(s => s.id === state.storeId) || SUPERMARKETS[0];
+    }
+
+    function getMultiplier() {
+      return (state.adults + state.kids * 0.6) * getStore().multiplier;
+    }
+
+    // --- UI Rendering: Wizard ---
+    function renderWizard() {
+      // Stores
+      const storeGrid = document.getElementById('store-grid');
+      storeGrid.innerHTML = SUPERMARKETS.map(s => {
+        const active = s.id === state.storeId;
+        return `
+          <button onclick="selectStore('${s.id}')" class="text-left p-3 rounded-xl border-2 transition ${active ? s.color + ' shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300'}">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-sm">${s.name}</span>
+              ${active ? '<i data-lucide="check-circle-2" class="w-4 h-4"></i>' : ''}
+            </div>
+            <p class="text-[11px] opacity-80 mt-0.5">${s.badge}</p>
+            <p class="text-[10px] font-semibold mt-1 opacity-75">Index: ${Math.round(s.multiplier * 100)}%</p>
+          </button>
+        `;
+      }).join('');
+
+      // Counts
+      document.getElementById('count-adults').textContent = state.adults;
+      document.getElementById('count-kids').textContent = state.kids;
+
+      // Chip groups
+      renderChipGroup('meals-chips', MEAL_TYPES, 'meals');
+      renderChipGroup('days-chips', DAYS, 'days');
+      renderChipGroup('appliances-chips', APPLIANCES, 'appliances');
+      renderChipGroup('diet-chips', DIETS, 'diets');
+      renderChipGroup('vibe-chips', VIBES, 'vibes');
+      renderChipGroup('allergy-chips', ALLERGIES, 'allergies');
+
+      // Pantry quick add
+      document.getElementById('pantry-quick').innerHTML = PANTRY_STAPLES.map(item => {
+        const has = state.pantry.some(p => p.toLowerCase() === item.toLowerCase());
+        return `<button onclick="togglePantryStaple('${item}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${has ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-400'}">${has ? '✓ ' : '+ '}${item}</button>`;
+      }).join('');
+
+      // Custom tags
+      renderTags('dislikes-tags', 'dislikes', 'bg-rose-50 text-rose-700 border-rose-200');
+      renderTags('pantry-tags', 'pantry', 'bg-emerald-100 text-emerald-800 border-emerald-200');
+
+      lucide.createIcons();
+    }
+
+    function renderChipGroup(elId, items, stateKey) {
+      document.getElementById(elId).innerHTML = items.map(item => {
+        const active = state[stateKey].includes(item);
+        return `<button onclick="toggleArrayItem('${stateKey}', '${item}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${active ? 'chip-active' : 'chip-inactive'}">${item}</button>`;
+      }).join('');
+    }
+
+    function renderTags(elId, stateKey, colorCls) {
+      const container = document.getElementById(elId);
+      if (!state[stateKey].length) {
+        container.innerHTML = `<span class="text-xs text-slate-400 italic">None added yet</span>`;
+        return;
+      }
+      container.innerHTML = state[stateKey].map((tag, i) => `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border ${colorCls}">
+          ${tag}
+          <button onclick="removeTag('${stateKey}', ${i})" class="hover:opacity-70">×</button>
+        </span>
+      `).join('');
+    }
+
+    // --- State Mutators ---
+    function selectStore(id) {
+      state.storeId = id;
+      renderAll();
+    }
+    function updateCount(key, delta) {
+      const min = key === 'adults' ? 1 : 0;
+      state[key] = Math.max(min, Math.min(12, state[key] + delta));
+      renderAll();
+    }
+    function setBudget(val) {
+      state.budget = Math.max(10, Number(val) || 0);
+      document.getElementById('budget-input').value = state.budget;
+      document.getElementById('budget-slider').value = state.budget;
+      updateHeaderStatus();
+      if (state.plan.length) renderPlan();
+    }
+    function toggleArrayItem(key, item) {
+      const idx = state[key].indexOf(item);
+      if (idx > -1) {
+        if ((key === 'meals' || key === 'days') && state[key].length === 1) return; // keep at least 1
+        state[key].splice(idx, 1);
+      } else {
+        state[key].push(item);
+      }
+      renderWizard();
+    }
+    function selectAllAppliances() {
+      state.appliances = [...APPLIANCES];
+      renderWizard();
+    }
+    function toggleCalories(on) {
+      state.calorieEnabled = on;
+      document.getElementById('calorie-slider-wrap').classList.toggle('hidden', !on);
+    }
+    function setCalorieTarget(val) {
+      state.calorieTarget = Number(val);
+      document.getElementById('calorie-val').textContent = state.calorieTarget.toLocaleString() + ' kcal / day';
+    }
+    function addTag(key, inputEl) {
+      const val = inputEl.value.trim();
+      if (!val) return;
+      if (!state[key].some(x => x.toLowerCase() === val.toLowerCase())) {
+        state[key].push(val);
+      }
+      inputEl.value = '';
+      renderWizard();
+    }
+    function removeTag(key, idx) {
+      state[key].splice(idx, 1);
+      renderWizard();
+    }
+    function togglePantryStaple(item) {
+      const idx = state.pantry.findIndex(p => p.toLowerCase() === item.toLowerCase());
+      if (idx > -1) state.pantry.splice(idx, 1);
+      else state.pantry.push(item);
+      renderWizard();
+      if (state.plan.length) renderGroceryList();
+    }
+
+    // --- Matching & Plan Generation ---
+    function isInPantry(ingName) {
+      const lower = ingName.toLowerCase();
+      return state.pantry.some(p => lower.includes(p.toLowerCase()) || p.toLowerCase().includes(lower));
+    }
+
+    function getRecipeCost(recipe) {
+      const mult = getMultiplier();
+      let buyCost = 0;
+      let savedCost = 0;
+      recipe.ingredients.forEach(ing => {
+        const c = ing.cost * mult;
+        if (isInPantry(ing.name)) savedCost += c;
+        else buyCost += c;
+      });
+      return { buyCost, savedCost };
+    }
+
+    function getEligibleRecipes(type) {
+      let pool = RECIPES.filter(r => r.type === type);
+
+      // Filter appliances
+      const byAppliance = pool.filter(r => state.appliances.includes(r.appliance));
+      if (byAppliance.length) pool = byAppliance;
+
+      // Filter allergies
+      const byAllergy = pool.filter(r => !r.allergies.some(a => state.allergies.includes(a)));
+      if (byAllergy.length) pool = byAllergy;
+
+      // Filter dislikes
+      const byDislike = pool.filter(r => !r.ingredients.some(i => state.dislikes.some(d => i.name.toLowerCase().includes(d.toLowerCase()))));
+      if (byDislike.length) pool = byDislike;
+
+      // Score by diet, vibe, kid-friendly
+      return pool.sort((a, b) => {
+        let sa = 0, sb = 0;
+        if (state.diets.some(d => a.diets.includes(d))) sa += 2;
+        if (state.diets.some(d => b.diets.includes(d))) sb += 2;
+        if (state.vibes.some(v => a.vibes.includes(v))) sa += 1;
+        if (state.vibes.some(v => b.vibes.includes(v))) sb += 1;
+        if (state.kidFriendly && a.kidFriendly) sa += 1;
+        if (state.kidFriendly && b.kidFriendly) sb += 1;
+        return sb - sa;
+      });
+    }
+
+    function generatePlan() {
+      switchView('loading');
+      setTimeout(() => {
+        state.plan = [];
+        state.days.forEach((day, dIdx) => {
+          state.meals.forEach((type, mIdx) => {
+            const eligible = getEligibleRecipes(type);
+            if (!eligible.length) return;
+            const picked = eligible[(dIdx + mIdx) % eligible.length];
+            state.plan.push({ day, type, recipeId: picked.id });
+          });
+        });
+        state.checkedItems = {};
+        renderAll();
+        switchTab('plan');
+        showToast('Smart Meal Plan generated for ' + getStore().name + '!');
+      }, 650);
+    }
+
+    function swapMeal(planIdx) {
+      const slot = state.plan[planIdx];
+      const eligible = getEligibleRecipes(slot.type);
+      if (eligible.length <= 1) {
+        showToast('Only 1 recipe matches your current filters.');
+        return;
+      }
+      const curIdx = eligible.findIndex(r => r.id === slot.recipeId);
+      const next = eligible[(curIdx + 1) % eligible.length];
+      slot.recipeId = next.id;
+      renderAll();
+      showToast('Swapped to ' + next.name);
+    }
+
+    // --- Calculations ---
+    function getPlanTotals() {
+      let totalCost = 0;
+      let totalSavings = 0;
+      let totalTime = 0;
+      let totalCal = 0;
+      state.plan.forEach(slot => {
+        const r = RECIPES.find(x => x.id === slot.recipeId);
+        if (!r) return;
+        const { buyCost, savedCost } = getRecipeCost(r);
+        totalCost += buyCost;
+        totalSavings += savedCost;
+        totalTime += r.time;
+        totalCal += r.cal;
+      });
+      return {
+        totalCost,
+        totalSavings,
+        avgTime: state.plan.length ? Math.round(totalTime / state.plan.length) : 0,
+        avgDailyCal: state.days.length ? Math.round(totalCal / state.days.length) : 0
+      };
+    }
+
+    function updateHeaderStatus() {
+      const store = getStore();
+      const { totalCost } = getPlanTotals();
+      const budgetMYR = getBudgetInMYR();
+      const pct = budgetMYR > 0 ? Math.min(100, Math.round((totalCost / budgetMYR) * 100)) : 0;
+
+      document.getElementById('header-store').textContent = store.name;
+      document.getElementById('header-budget-text').textContent = `${fmt(totalCost)} / ${fmt(budgetMYR)}`;
+      const bar = document.getElementById('header-budget-bar');
+      bar.style.width = pct + '%';
+      bar.className = `h-full transition-all duration-300 ${pct > 100 ? 'bg-rose-500' : pct > 85 ? 'bg-amber-500' : 'bg-emerald-500'}`;
+
+      document.getElementById('badge-meals').textContent = state.plan.length;
+    }
+
+    // --- Render Meal Plan View ---
+    function renderPlan() {
+      const { totalCost, totalSavings, avgTime, avgDailyCal } = getPlanTotals();
+      const budgetMYR = getBudgetInMYR();
+      const pct = budgetMYR > 0 ? Math.min(100, Math.round((totalCost / budgetMYR) * 100)) : 0;
+
+      document.getElementById('kpi-cost').textContent = fmt(totalCost);
+      const kpiBar = document.getElementById('kpi-budget-bar');
+      kpiBar.style.width = pct + '%';
+      kpiBar.className = `h-full transition-all duration-300 ${totalCost > budgetMYR ? 'bg-rose-500' : pct > 85 ? 'bg-amber-500' : 'bg-emerald-500'}`;
+
+      const sub = document.getElementById('kpi-budget-sub');
+      if (totalCost > budgetMYR) {
+        sub.textContent = `Over by ${fmt(totalCost - budgetMYR)} — try swapping meals`;
+        sub.className = 'text-[11px] font-semibold text-rose-600 mt-1';
+      } else {
+        sub.textContent = `${fmt(budgetMYR - totalCost)} remaining in budget`;
+        sub.className = 'text-[11px] font-semibold text-emerald-700 mt-1';
+      }
+
+      document.getElementById('kpi-savings').textContent = fmt(totalSavings);
+      document.getElementById('kpi-meals').textContent = state.plan.length;
+      document.getElementById('kpi-servings').textContent = `Scaled for ${state.adults} adult${state.adults>1?'s':''}${state.kids ? ` + ${state.kids} kid${state.kids>1?'s':''}` : ''}`;
+      document.getElementById('kpi-time').textContent = avgTime + ' min';
+      document.getElementById('kpi-calories').textContent = state.calorieEnabled
+        ? `Avg ${avgDailyCal} / ${state.calorieTarget} kcal/day`
+        : `Avg ${avgDailyCal} kcal/day (adult)`;
+
+      const container = document.getElementById('plan-container');
+      if (!state.plan.length) {
+        container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500">Click <strong>Generate Smart Plan</strong> in the Preferences Wizard to build your schedule.</div>`;
+        return;
+      }
+
+      const grouped = {};
+      state.plan.forEach((slot, idx) => {
+        if (!grouped[slot.day]) grouped[slot.day] = [];
+        grouped[slot.day].push({ ...slot, idx });
+      });
+
+      container.innerHTML = Object.entries(grouped).map(([day, slots]) => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+            <h3 class="font-extrabold text-slate-900 text-base">${day}</h3>
+            <span class="text-xs font-semibold text-slate-400">${slots.length} meal${slots.length>1?'s':''}</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            ${slots.map(s => {
+              const r = RECIPES.find(x => x.id === s.recipeId);
+              const { buyCost } = getRecipeCost(r);
+              return `
+                <div class="group border border-slate-200 hover:border-emerald-400 rounded-xl p-3.5 bg-cream/40 hover:bg-white transition flex flex-col justify-between gap-3">
+                  <div class="cursor-pointer" onclick="openModal('${r.id}')">
+                    <div class="flex items-start justify-between gap-2 mb-2">
+                      <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700">${s.type}</span>
+                      <span class="text-xs font-extrabold text-emerald-700">${fmt(buyCost)}</span>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                      <span class="text-2xl bg-white w-10 h-10 rounded-lg border border-slate-100 flex items-center justify-center shrink-0">${r.emoji}</span>
+                      <div>
+                        <h4 class="font-bold text-sm text-slate-900 leading-snug group-hover:text-emerald-700 transition">${r.name}</h4>
+                        <p class="text-[11px] text-slate-500 mt-0.5">${r.time} min • ${r.appliance} • ${r.cal} kcal</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                    <div class="flex gap-1 flex-wrap">
+                      ${r.vibes.slice(0,1).map(v => `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-medium">${v}</span>`).join('')}
+                    </div>
+                    <button onclick="swapMeal(${s.idx})" class="text-[11px] font-bold text-slate-600 hover:text-emerald-700 flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-emerald-50 transition">
+                      <i data-lucide="refresh-cw" class="w-3 h-3"></i> Swap
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    // --- Render Grocery List View ---
+    function getAggregatedGrocery() {
+      const mult = getMultiplier();
+      const map = {};
+      state.plan.forEach(slot => {
+        const r = RECIPES.find(x => x.id === slot.recipeId);
+        if (!r) return;
+        r.ingredients.forEach(ing => {
+          if (!map[ing.name]) {
+            map[ing.name] = {
+              name: ing.name,
+              aisle: ing.aisle,
+              cost: 0,
+              count: 0,
+              inPantry: isInPantry(ing.name)
+            };
+          }
+          map[ing.name].cost += ing.cost * mult;
+          map[ing.name].count += 1;
+        });
+      });
+      return Object.values(map);
+    }
+
+    function renderGroceryList() {
+      const items = getAggregatedGrocery();
+      const toBuy = items.filter(i => !i.inPantry);
+      const inPantry = items.filter(i => i.inPantry);
+
+      document.getElementById('grocery-store-pill').textContent = getStore().name;
+      document.getElementById('badge-items').textContent = toBuy.length;
+
+      let remaining = 0;
+      toBuy.forEach(i => { if (!state.checkedItems[i.name]) remaining += i.cost; });
+      document.getElementById('grocery-remaining').textContent = fmt(remaining);
+
+      const byAisle = {};
+      toBuy.forEach(i => {
+        if (!byAisle[i.aisle]) byAisle[i.aisle] = [];
+        byAisle[i.aisle].push(i);
+      });
+
+      const container = document.getElementById('grocery-container');
+      if (!toBuy.length) {
+        container.innerHTML = `<div class="md:col-span-2 bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">No items to buy yet — generate a meal plan first!</div>`;
+      } else {
+        container.innerHTML = Object.entries(byAisle).map(([aisle, list]) => `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <h3 class="font-extrabold text-sm text-slate-900 mb-3 pb-2 border-b border-slate-100 flex items-center justify-between">
+              <span>${aisle}</span>
+              <span class="text-xs font-semibold text-slate-400">${list.length} item${list.length>1?'s':''}</span>
+            </h3>
+            <ul class="space-y-2">
+              ${list.map(item => {
+                const checked = !!state.checkedItems[item.name];
+                return `
+                  <li onclick="toggleCheckItem('${item.name.replace(/'/g, "\\'")}')" class="flex items-center justify-between p-2 rounded-xl cursor-pointer transition ${checked ? 'bg-slate-50 opacity-60' : 'hover:bg-emerald-50/60'}">
+                    <div class="flex items-center gap-2.5">
+                      <input type="checkbox" ${checked ? 'checked' : ''} class="w-4 h-4 accent-emerald-600 rounded pointer-events-none">
+                      <span class="text-sm font-medium ${checked ? 'line-through text-slate-400' : 'text-slate-800'}">${item.name}</span>
+                      <span class="text-[11px] text-slate-400">×${item.count}</span>
+                    </div>
+                    <span class="text-xs font-bold ${checked ? 'text-slate-400 line-through' : 'text-slate-700'}">${fmt(item.cost)}</span>
+                  </li>
+                `;
+              }).join('')}
+            </ul>
+          </div>
+        `).join('');
+      }
+
+      const pantrySec = document.getElementById('grocery-pantry-section');
+      if (inPantry.length) {
+        pantrySec.classList.remove('hidden');
+        const saved = inPantry.reduce((acc, i) => acc + i.cost, 0);
+        document.getElementById('grocery-pantry-savings').textContent = `Saved ${fmt(saved)}`;
+        document.getElementById('grocery-pantry-list').innerHTML = inPantry.map(i => `
+          <span class="px-3 py-1 rounded-full bg-white border border-emerald-200 text-xs font-semibold text-emerald-800">
+            ✓ ${i.name} <span class="text-emerald-500 ml-1">(${fmt(0)})</span>
+          </span>
+        `).join('');
+      } else {
+        pantrySec.classList.add('hidden');
+      }
+    }
+
+    function toggleCheckItem(name) {
+      state.checkedItems[name] = !state.checkedItems[name];
+      renderGroceryList();
+    }
+
+    // --- Modal ---
+    function openModal(recipeId) {
+      const r = RECIPES.find(x => x.id === recipeId);
+      if (!r) return;
+      const mult = getMultiplier();
+      document.getElementById('modal-emoji').textContent = r.emoji;
+      document.getElementById('modal-title').textContent = r.name;
+      document.getElementById('modal-meta').textContent = `${r.time} min • ${r.cal} kcal • ${r.appliance}`;
+      document.getElementById('modal-tags').innerHTML = [...r.diets, ...r.vibes].map(t => `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100">${t}</span>`).join('');
+      document.getElementById('modal-ingredients').innerHTML = r.ingredients.map(i => {
+        const own = isInPantry(i.name);
+        return `<li class="flex justify-between py-1 border-b border-slate-50">
+          <span class="${own ? 'text-emerald-700 font-medium' : 'text-slate-700'}">${i.name} <span class="text-xs text-slate-400">(${i.qty})</span> ${own ? '✓ In Pantry' : ''}</span>
+          <span class="font-semibold text-slate-600">${own ? fmt(0) : fmt(i.cost * mult)}</span>
+        </li>`;
+      }).join('');
+      document.getElementById('modal-steps').innerHTML = r.steps.map(s => `<li>${s}</li>`).join('');
+      document.getElementById('recipe-modal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('recipe-modal').classList.add('hidden');
+    }
+
+    // --- Navigation ---
+    function switchView(view) {
+      ['wizard', 'loading', 'plan', 'grocery'].forEach(v => {
+        document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
+      });
+    }
+
+    function switchTab(tab) {
+      switchView(tab);
+      const active = 'tab-active flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition';
+      const inactive = 'bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition';
+      ['wizard', 'plan', 'grocery'].forEach(t => {
+        document.getElementById('tab-' + t).className = (t === tab) ? active : inactive;
+      });
+      if (tab === 'plan') renderPlan();
+      if (tab === 'grocery') renderGroceryList();
+      lucide.createIcons();
+    }
+
+    // --- Utilities ---
+    function copyGroceryList() {
+      const items = getAggregatedGrocery().filter(i => !i.inPantry);
+      const text = `Smart Cart Grocery List (${getStore().name})\n` +
+        items.map(i => `- ${i.name} (x${i.count}) — ${fmt(i.cost)}`).join('\n');
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Grocery list copied to clipboard!');
+    }
+
+    function exportPlanJSON() {
+      const payload = {
+        app: 'Smart Cart',
+        supermarket: getStore().name,
+        currency: state.currency,
+        household: { adults: state.adults, kids: state.kids },
+        plan: state.plan,
+        groceryList: getAggregatedGrocery()
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'smart-cart-plan.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported smart-cart-plan.json');
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      t.classList.remove('hidden');
+      t.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        t.classList.add('hidden');
+        t.classList.remove('flex');
+      }, 2500);
+    }
+
+    function renderAll() {
+      renderWizard();
+      updateHeaderStatus();
+      if (state.plan.length) {
+        renderPlan();
+        renderGroceryList();
+      }
+    }
+
+    // Initialize
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
