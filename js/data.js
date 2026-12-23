@@ -1,6 +1,7 @@
 // --- Supermarkets with price multipliers ---
 const SUPERMARKETS = [
   { id: 'lotuss', name: "Lotus's", multiplier: 0.90, badge: 'Budget Saver', color: 'border-teal-500 bg-teal-50 text-teal-900' },
+  { id: 'aeon', name: 'AEON', multiplier: 1.05, badge: 'One-Stop Shop', color: 'border-fuchsia-500 bg-fuchsia-50 text-fuchsia-900' },
   { id: 'jaya', name: 'Jaya Grocer', multiplier: 1.25, badge: 'Premium Fresh', color: 'border-emerald-500 bg-emerald-50 text-emerald-900' },
   { id: 'village', name: 'Village Grocer', multiplier: 1.30, badge: 'Artisan', color: 'border-amber-500 bg-amber-50 text-amber-900' },
   { id: 'aldi', name: 'Aldi', multiplier: 0.85, badge: 'Lowest Cost', color: 'border-blue-500 bg-blue-50 text-blue-900' },
