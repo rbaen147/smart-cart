@@ -71,7 +71,7 @@
       <div class="flex items-center gap-2 pb-3 overflow-x-auto no-scrollbar">
         <button onclick="switchTab('wizard')" id="tab-wizard" class="tab-active flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition">
           <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
-          1. Preferences Wizard
+          1. Preferences
         </button>
         <button onclick="switchTab('plan')" id="tab-plan" class="bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition">
           <i data-lucide="calendar-days" class="w-4 h-4"></i>
@@ -96,7 +96,7 @@
       <div class="bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-600 rounded-2xl p-6 text-white shadow-lg flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div class="max-w-2xl">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-xs font-semibold backdrop-blur-sm mb-2">
-            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Hackathon Prototype • Zero-Waste Planning
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Zero-Waste Planning
           </span>
           <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Plan meals that fit your kitchen & budget.</h2>
           <p class="text-emerald-50/90 text-sm sm:text-base mt-1">Select your supermarket, available appliances, dietary vibe, and pantry items. Smart Cart filters recipes and tracks every cent in real time.</p>
@@ -315,9 +315,9 @@
       </div>
 
       <!-- Bottom CTA -->
+      <!-- Bottom CTA -->
       <div class="flex justify-center pt-2 pb-8">
-        <button onclick="generatePlan()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-4 rounded-2xl font-extrabold text-base shadow-xl shadow-emerald-600/25 transition transform hover:-translate-y-0.5 flex items-center gap-2.5">
-          <i data-lucide="sparkles" class="w-5 h-5"></i>
+        <button onclick="generatePlan()" class="w-full justify-center text-center bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-4 rounded-2xl font-extrabold text-base shadow-xl shadow-emerald-600/25 transition transform hover:-translate-y-0.5 flex items-center gap-2.5">
           Generate My Smart Meal Plan
         </button>
       </div>
@@ -460,7 +460,7 @@
 
   <!-- Footer -->
   <footer class="border-t border-slate-200/70 py-5 text-center text-xs text-slate-400 bg-white/50">
-    Smart Cart • Built for Hackathon Demo • All prices & store multipliers are simulated estimates.
+    Smart Cart • All prices & store multipliers are estimates.
   </footer>
 
   <!-- ==================== APPLICATION LOGIC ==================== -->
