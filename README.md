@@ -15,6 +15,8 @@ Tell it where you shop, who's eating, which meals and days you're cooking, what 
 
 ## [Try the live website](https://the-ai-smart-cart.vercel.app/)
 
+## [Demo youtube video](https://youtu.be/EjOCmkAC_zo)
+
 ## Showcase
 
 ### 1. Tell us about your week
